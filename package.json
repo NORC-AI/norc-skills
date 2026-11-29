@@ -1,0 +1,12 @@
+{
+  "name": "norc-skills",
+  "private": true,
+  "type": "module",
+  "description": "Skills NORC writes and maintains for the agents that work on NORC.",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
