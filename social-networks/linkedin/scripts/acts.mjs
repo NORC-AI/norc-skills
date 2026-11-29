@@ -53,7 +53,7 @@ const dialogPrimary = () => {
   if (!d) return null;
   const byClass = h.all(d, 'button.artdeco-button--primary').filter(h.visible);
   if (byClass.length) return byClass[byClass.length - 1];
-  return h.all(d, 'button, [role="button"]').filter(h.visible).find(b => /^(send|envoyer)( now| maintenant| without a note| sans note| invitation| l.invitation)?$/i.test(h.label(b)) || /send (invitation|without a note|now)|envoyer (sans note|l.invitation|maintenant)/i.test(h.label(b))) || null;
+  return h.all(d, 'button, [role="button"]').filter(h.visible).find(b => /^(send|envoyer)( now| maintenant| without a note| sans note| (an |the |une |l.)?invitation)?$/i.test(h.label(b)) || /send (an |the )?(invitation|without a note|now)|envoyer (sans note|(une |l.)?invitation|maintenant)/i.test(h.label(b))) || null;
 };
 const dialogAddNote = () => {
   const h = __h, d = h.dialog();
@@ -310,14 +310,23 @@ const composers = () => {
   const h = __h;
   return h.all(document, '.msg-form__contenteditable, [class*="msg-form"] [contenteditable="true"], [class*="msg-"] div[role="textbox"][contenteditable="true"]').filter(h.onScreen);
 };
-/** The conversation around a message box, through shadow roots: its text names who it is with. */
+/**
+ * The conversation around a message box, through shadow roots: the whole of it, with its header (who it is with)
+ * and its close button. On the real page the box sits in an inner part whose class starts the same way and holds
+ * neither, so the outermost match is the one.
+ */
 const conversation = function () {
-  let el = this;
+  let el = this, found = null;
   for (let n = 0; el && n < 40; n++) {
-    if (el.matches && el.matches('[class*="msg-overlay-conversation-bubble"], [class*="msg-convo-wrapper"], [class*="msg-thread"], [class*="scaffold-layout__detail"]')) return el;
+    if (el.matches && el.matches('[class*="msg-overlay-conversation-bubble"], [class*="msg-convo-wrapper"], [class*="msg-thread"], [class*="scaffold-layout__detail"]')) found = el;
     el = el.parentElement || (el.getRootNode && el.getRootNode().host) || null;
   }
-  return null;
+  return found;
+};
+/** Who a conversation is with: its header says it. What people wrote in it names many others, so that comes last. */
+const conversationWith = function () {
+  const h = __h, head = h.all(this, 'header, [class*="conversation-bubble-header"], [class*="msg-title-bar"], [class*="msg-entity-lockup"]').filter(h.visible)[0];
+  return head ? h.text(head).slice(0, 300) : h.text(this).slice(0, 600);
 };
 
 /**
@@ -357,7 +366,7 @@ export async function message(tab, slug, text, { speed = null, dryRun = false } 
   const editor = await tab.pick(`(${composers})()[0]`);
   const thread = await tab.pickFrom(editor, conversation);
   const first = flat(who.name).split(' ')[0]?.toLowerCase();
-  const names = thread ? flat(await tab.call(thread, function () { return __h.text(this).slice(0, 600); })).toLowerCase() : '';
+  const names = thread ? flat(await tab.call(thread, conversationWith)).toLowerCase() : '';
   if (!first || !names.includes(first)) return { code: 'needs_hand', why: 'could not check that the open conversation is with this person: nothing was typed' };
 
   if (dryRun) {
@@ -393,3 +402,9 @@ export async function message(tab, slug, text, { speed = null, dryRun = false } 
   const shown = thread ? await tab.call(thread, function (s) { return __h.text(this).includes(s); }, start).catch(() => false) : false;
   return emptied && shown ? { code: 'done', proof: 'the message is in the conversation' } : { code: 'uncertain', why: 'send was pressed and the message is not visible in the conversation yet' };
 }
+
+/**
+ * What the gestures look for on a page, as plain functions of that page: so they can be tried, read-only, on the
+ * real site in any signed-in browser before a gesture is trusted (test/live-check.mjs prints them ready to paste).
+ */
+export const FINDERS = { findInvite, moreButtons, dialogFacts, dialogPrimary, dialogAddNote, likeControl, commentEditor, composers, conversation, conversationWith, hasFocus };

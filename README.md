@@ -74,6 +74,24 @@ The stand-in is not LinkedIn. LinkedIn changes its pages often; when a program a
 `social-networks/linkedin/scripts/page.mjs`, add the case to `test/site.mjs`, and list a new
 commit.
 
+### Checking against the real site, without touching it
+
+```sh
+node test/live-check.mjs profile <slug>     # also: dialog · post · list · chat <first name>
+```
+
+It prints one JavaScript expression made of the program's own readers and finders
+(`scripts/page.mjs`, and `FINDERS` in `scripts/acts.mjs`). Evaluate it on the page that is
+open, in any browser signed in to LinkedIn — its console, or an agent's browser tool — and
+compare the answer with what the page shows. It presses nothing, types nothing and returns
+nothing a conversation says. Every case of `test/site.mjs` was written from such a reading
+(a French account, November 2026): the profile without an `h1`, the dialogs and conversations
+inside a shadow root, the note step labelled « Envoyer une invitation », the conversation
+whose box sits in an inner part that holds neither its header nor its close button.
+
+This is how to look before the first rehearsal (`--dry-run`) on an account, and the first
+thing to run when a gesture answers `needs_hand`.
+
 ## Licence
 
 © NORC. All rights reserved. This repository is public so that NORC installs can fetch it; see

@@ -175,7 +175,7 @@ test('a rehearsal goes up to the last press on every gesture and sends nothing â
   assert.equal(inv.json.would_press, 'Send');
   assert.match(inv.json.say, /Nothing was sent/);
   const fr = await li(dir, 'invite', profile('repete-remi'), '--note', 'Bonjour RÃ©mi, une question sur vos toitures.', '--dry-run');
-  assert.deepEqual([fr.json.code, fr.json.would_press, fr.json.with_note], ['rehearsed', 'Envoyer', true]);
+  assert.deepEqual([fr.json.code, fr.json.would_press, fr.json.with_note], ['rehearsed', 'Envoyer une invitation', true]);
   const carl = await li(dir, 'invite', 'creator-cleo', '--dry-run');
   assert.deepEqual([carl.json.code, carl.json.found_in_menu], ['rehearsed', true]);
   const w = await li(dir, 'withdraw', '--dry-run');
@@ -189,7 +189,9 @@ test('a rehearsal goes up to the last press on every gesture and sends nothing â
   assert.match(c.json.would_type_in, /commentaire/);
   const m = await li(dir, 'message', 'friend-fred', '--dry-run');
   assert.deepEqual([m.json.code, m.json.would_press], ['rehearsed', 'Envoyer'], JSON.stringify(m.json) + m.stderr);
-  assert.equal(JSON.stringify({ ...site.log, visits: [] }), JSON.stringify({ ...JSON.parse(before), visits: [] }), 'nothing was sent, withdrawn, liked, commented or reposted');
+  // The rehearsal closes the conversation it opened: the close button is in the bubble's header, not next to the box.
+  assert.deepEqual(site.log.closed, ['friend-fred']);
+  assert.equal(JSON.stringify({ ...site.log, visits: [], closed: [] }), JSON.stringify({ ...JSON.parse(before), visits: [], closed: [] }), 'nothing was sent, withdrawn, liked, commented or reposted');
   // Counted as pages read, never as gestures made; the real invitation is still possible afterwards.
   const kinds = notes(dir).actions.map(a => a.k);
   assert.equal(kinds.every(k => k === 'visit' || k === 'read'), true, kinds.join(','));
@@ -290,6 +292,7 @@ test('a message goes to a connection only, in the right conversation, whole, by 
   writeFileSync(file, 'Bonjour Bob, une question sur vos tableaux.');
   const bob = await li(dir, 'message', 'busy-bob', '--text-file', file);
   assert.equal(bob.json.code, 'done', JSON.stringify(bob.json) + bob.stderr);
+  assert.equal(site.log.closed.includes('somebody-else'), true, 'the conversation left minimised was closed first');
   assert.deepEqual(site.log.messages.map(m => [m.slug, m.how]), [['friend-fred', 'button'], ['busy-bob', 'button']]);
   // The greeting the network had typed was removed, and the line break did not send half a message.
   assert.equal(site.log.messages[0].text.replace(/\s+/g, ' '), text.replace(/\s+/g, ' '));
