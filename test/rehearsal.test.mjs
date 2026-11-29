@@ -167,6 +167,14 @@ test('invites that must not go: already waiting, a connection, an e-mail asked, 
   assert.equal(notes(dir).invited['pending-pam'] > 0, true, 'an invitation found waiting is remembered');
 });
 
+test('an advert shown after an invitation left is not mistaken for a refusal', opts, async () => {
+  const dir = account('advertised');
+  const ada = await li(dir, 'invite', 'advert-ada', '--note', 'Hello Ada, I read your post on large-format tiles.');
+  assert.equal(ada.json.code, 'done', JSON.stringify(ada.json) + ada.stderr);
+  assert.equal(site.log.invites.filter(i => i.slug === 'advert-ada').length, 1);
+  assert.equal(notes(dir).actions.filter(a => a.k === 'invite').length, 1);
+});
+
 test('an invitation that cannot be proved is counted and never sent again', opts, async () => {
   const dir = account('unsure');
   const sam = await li(dir, 'invite', 'silent-sam');

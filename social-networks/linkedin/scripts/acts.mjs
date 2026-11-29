@@ -146,7 +146,10 @@ export async function invite(tab, slug, { note = null, speed = null } = {}) {
   if (facts?.limit) { await press(tab, 'Escape'); return { code: 'weekly_limit', seen: facts.text }; }
   const toast = await tab.eval(() => { const t = __h.first(document, '[data-test-artdeco-toast-item-type="error"]'); return t ? __h.cut(__h.text(t), 200) : null; });
   if (toast) return { code: 'refused', seen: toast };
-  if (facts?.premium && note) { await press(tab, 'Escape'); return { code: 'note_quota', why: 'the network asked for a paid account instead of sending the note' }; }
+  // An offer to pay where the dialog was: the month's notes are used and nothing left — or the invitation left and
+  // the network advertises after it. The proof below tells which.
+  const paywall = !!(facts?.premium && note);
+  if (paywall) { await press(tab, 'Escape'); await pause(300, 900); }
 
   // Proof: the profile, read again, no longer offers the invitation — or the list of invitations sent names them.
   await sleep(rand(2600, 4200));
@@ -159,6 +162,7 @@ export async function invite(tab, slug, { note = null, speed = null } = {}) {
   await tab.goto(SENT_URL);
   const list = await readPeople(tab, 40);
   if (list?.people?.some(p => p.slug === slug)) return { code: 'done', proof: 'the list of invitations sent names this person', profile: before };
+  if (paywall) return { code: 'note_quota', why: 'the network asked for a paid account instead of sending the note, and no invitation is listed as sent' };
   return { code: 'uncertain', why: 'send was pressed, and neither the profile nor the list of invitations sent shows it yet', profile: before };
 }
 

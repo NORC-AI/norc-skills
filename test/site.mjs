@@ -16,6 +16,7 @@ const PEOPLE = {
   'weekly-wendy': { name: 'Wendy Weekly', headline: 'Baker', degree: 2, layout: 'limit' },
   'nolan-nonote': { name: 'Nolan Nonote', headline: 'Painter', degree: 2, layout: 'upsell' },
   'silent-sam': { name: 'Sam Silent', headline: 'Mason', degree: 2, layout: 'lost' },
+  'advert-ada': { name: 'Ada Advert', headline: 'Tiler', degree: 2, layout: 'two', advert: true },
   'busy-bob': { name: 'Bob Busy', headline: 'Electrician', degree: 1, leftOpen: true },
   'chatty-chloe': { name: 'Chloé Chatty', headline: 'Architecte', degree: 2, layout: 'two', fr: true, chatOpen: true },
 };
@@ -102,7 +103,7 @@ export function startSite() {
       d.querySelector('.artdeco-button--circle').addEventListener('click',()=>d.remove());
       add.addEventListener('click',()=>{ if(q.layout==='upsell'){ d.innerHTML=close+'<h2>You’ve used your personalized invitations this month</h2><a href="/premium/products/">Try Premium for free</a>'; return; }
         d.querySelector('.note').innerHTML='<textarea name="message" id="custom-message" maxlength="300"></textarea>'; add.remove(); primary.textContent=T.send; primary.setAttribute('aria-label',T.send); primary.disabled=true; d.querySelector('textarea').addEventListener('input',e=>{ primary.disabled=!e.target.value.trim(); }); });
-      primary.addEventListener('click',()=>{ const note=d.querySelector('textarea')?d.querySelector('textarea').value:null; fetch('/_do/invite',{method:'POST',body:JSON.stringify({slug:who,note,lost:q.layout==='lost'})}).then(()=>d.remove()); }); }`;
+      primary.addEventListener('click',()=>{ const note=d.querySelector('textarea')?d.querySelector('textarea').value:null; fetch('/_do/invite',{method:'POST',body:JSON.stringify({slug:who,note,lost:q.layout==='lost'})}).then(()=>{ if(q.advert){ d.innerHTML=close+'<h2>Invitation sent. See who else you could reach with Premium</h2><a href="/premium/products/">Try Premium for free</a>'; d.querySelector('.artdeco-button--circle').addEventListener('click',()=>d.remove()); } else d.remove(); }); }); }`;
 
   function post() {
     const reacted = liked.has('post');
