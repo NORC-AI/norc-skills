@@ -40,7 +40,8 @@ for (let i = 1; i < argv.length; i++) {
   if (a.startsWith('--')) { const next = argv[i + 1]; if (next === undefined || next.startsWith('--')) flags[a.slice(2)] = true; else { flags[a.slice(2)] = next; i++; } }
   else words.push(a);
 }
-const rehearsal = !!process.env.SOCIAL_REHEARSAL_CDP;
+// A rehearsal: against a stand-in for the network (SOCIAL_REHEARSAL_BASE), never the real one — its clock and its pace can be set.
+const rehearsal = !!(process.env.SOCIAL_REHEARSAL_CDP || process.env.SOCIAL_REHEARSAL_BASE);
 if (rehearsal && process.env.SOCIAL_REHEARSAL_TEMPO) setTempo(Number(process.env.SOCIAL_REHEARSAL_TEMPO));
 const now = () => (rehearsal && process.env.SOCIAL_REHEARSAL_NOW ? Number(process.env.SOCIAL_REHEARSAL_NOW) : Date.now());
 
