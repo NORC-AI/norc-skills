@@ -39,6 +39,24 @@ again** — do it knowingly, and say it in the commit.
 - A change to the limits (`RULES` in `ledger.mjs`) changes the table in
   `social-networks/linkedin/safety/SKILL.md` in the same commit; a test fails otherwise.
 
+## Adding a network
+
+The skill is built for several networks; LinkedIn is the first. What is shared already: the
+four rules of `social-networks/SKILL.md`, `reading-what-others-wrote/`, `writing-like-a-person/`,
+and the programs' base (`lib/cdp.mjs` a browser driven as a person drives it, `lib/human.mjs`
+pointer, keys and pauses, `lib/door.mjs` the run's browser and the agent's notes,
+`lib/ledger.mjs` budgets, sittings and rest — its `RULES` are per network).
+
+1. Read the network's own rules and help pages first; write what it forbids and what it limits
+   into a `<network>/safety/SKILL.md`, with sources.
+2. Read its real pages (signed in, read-only) before writing a stand-in for the tests, as was
+   done for LinkedIn. Never write a selector from memory.
+3. Parts as folders with a `SKILL.md` under `<network>/`; programs under `<network>/scripts/`,
+   one gesture per command, proved, with `--dry-run`.
+4. Add the network's ceiling to NORC's runner (`worker/src/browser-sites.ts` `SITE_CEILINGS`).
+5. Its programs name a new internet address: every company that allowed the skill is asked once
+   more. Say it in the release notes.
+
 ## Trying it
 
 ```sh

@@ -17,6 +17,9 @@ const PEOPLE = {
   'nolan-nonote': { name: 'Nolan Nonote', headline: 'Painter', degree: 2, layout: 'upsell' },
   'silent-sam': { name: 'Sam Silent', headline: 'Mason', degree: 2, layout: 'lost' },
   'advert-ada': { name: 'Ada Advert', headline: 'Tiler', degree: 2, layout: 'two', advert: true },
+  'rehearse-rose': { name: 'Rose Rehearse', headline: 'Joiner', degree: 2, layout: 'three' },
+  'repete-remi': { name: 'Rémi Répète', headline: 'Couvreur', degree: 2, layout: 'two', fr: true },
+  'creator-cleo': { name: 'Cleo Creator', headline: 'Writes about tiles', degree: 3, layout: 'two', followFirst: true },
   'busy-bob': { name: 'Bob Busy', headline: 'Electrician', degree: 1, leftOpen: true },
   'chatty-chloe': { name: 'Chloé Chatty', headline: 'Architecte', degree: 2, layout: 'two', fr: true, chatOpen: true },
 };

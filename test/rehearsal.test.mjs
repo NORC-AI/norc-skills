@@ -167,6 +167,39 @@ test('invites that must not go: already waiting, a connection, an e-mail asked, 
   assert.equal(notes(dir).invited['pending-pam'] > 0, true, 'an invitation found waiting is remembered');
 });
 
+test('a rehearsal goes up to the last press on every gesture and sends nothing — even what is the person\'s to send', opts, async () => {
+  const dir = account('rehearser');
+  const before = JSON.stringify(site.log);
+  const inv = await li(dir, 'invite', profile('rehearse-rose'), '--dry-run');
+  assert.equal(inv.json.code, 'rehearsed', JSON.stringify(inv.json) + inv.stderr);
+  assert.equal(inv.json.would_press, 'Send');
+  assert.match(inv.json.say, /Nothing was sent/);
+  const fr = await li(dir, 'invite', profile('repete-remi'), '--note', 'Bonjour Rémi, une question sur vos toitures.', '--dry-run');
+  assert.deepEqual([fr.json.code, fr.json.would_press, fr.json.with_note], ['rehearsed', 'Envoyer', true]);
+  const carl = await li(dir, 'invite', 'creator-cleo', '--dry-run');
+  assert.deepEqual([carl.json.code, carl.json.found_in_menu], ['rehearsed', true]);
+  const w = await li(dir, 'withdraw', '--dry-run');
+  assert.deepEqual([w.json.code, w.json.would_press], ['rehearsed', 'Retirer l’invitation envoyée à André Ancien'], JSON.stringify(w.json));
+  const lk = await li(dir, 'like', POST(), '--dry-run');
+  assert.equal(lk.json.code, 'rehearsed', JSON.stringify(lk.json) + lk.stderr);
+  assert.match(lk.json.would_press, /aucune réaction/);
+  // Comments and messages are the person's to send on this account: a rehearsal is still possible, and types nothing.
+  const c = await li(dir, 'comment', POST(), '--dry-run');
+  assert.equal(c.json.code, 'rehearsed', JSON.stringify(c.json) + c.stderr);
+  assert.match(c.json.would_type_in, /commentaire/);
+  const m = await li(dir, 'message', 'friend-fred', '--dry-run');
+  assert.deepEqual([m.json.code, m.json.would_press], ['rehearsed', 'Envoyer'], JSON.stringify(m.json) + m.stderr);
+  assert.equal(JSON.stringify({ ...site.log, visits: [] }), JSON.stringify({ ...JSON.parse(before), visits: [] }), 'nothing was sent, withdrawn, liked, commented or reposted');
+  // Counted as pages read, never as gestures made; the real invitation is still possible afterwards.
+  const kinds = notes(dir).actions.map(a => a.k);
+  assert.equal(kinds.every(k => k === 'visit' || k === 'read'), true, kinds.join(','));
+  assert.equal(notes(dir).invited['rehearse-rose'], undefined);
+  // After the rehearsal, the gesture itself: the same person can still be invited, once.
+  await li(dir, 'status');
+  const real = await li(dir, 'invite', profile('rehearse-rose'));
+  assert.equal(real.json.code, 'done', JSON.stringify(real.json) + real.stderr);
+});
+
 test('an advert shown after an invitation left is not mistaken for a refusal', opts, async () => {
   const dir = account('advertised');
   const ada = await li(dir, 'invite', 'advert-ada', '--note', 'Hello Ada, I read your post on large-format tiles.');

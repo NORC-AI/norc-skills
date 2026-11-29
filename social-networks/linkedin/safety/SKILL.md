@@ -67,6 +67,16 @@ And the rhythm, which matters more than the numbers:
 - **One hand.** The account types at its own speed (40 to 60 words a minute), with the pauses
   of somebody thinking; its pointer travels in curves and misses a little.
 
+## NORC keeps its own count too
+
+Apart from the program, NORC counts every LinkedIn page your browser opens — whether the
+program opened it or you did with your own browser tool. Past 30 pages in five minutes, 90 in
+an hour or 300 in a day, the browser refuses to go to LinkedIn or act there until the window
+clears, and tells you until when (`ceiling`). The program, working inside its budgets, stays
+far under these; a burst made by hand does not. There is no other way in, and looking for one
+is the mistake this exists to stop: work elsewhere, and say in your report that the ceiling
+was reached.
+
 ## A warning: what it looks like, what you do
 
 It looks like: a page asking to verify the account or solve a puzzle; an address containing

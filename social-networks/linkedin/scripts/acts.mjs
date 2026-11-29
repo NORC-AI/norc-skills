@@ -8,6 +8,10 @@
 //   4. never try an uncertain gesture a second time: it is written down as uncertain and left to a person.
 //
 // Every function returns { code, … }. `done` is the only code after which the gesture counts as made for sure.
+//
+// A rehearsal (`dryRun`) goes through the same steps on the real page and stops before the press that cannot be
+// taken back: it says which control it would press and sends nothing. It never types where somebody else would
+// see it (a conversation shows "is typing"); the note of an invitation is typed, nobody sees that.
 import { clearField, click, pause, press, sleep, type, rand } from '../../lib/human.mjs';
 import { SENT_URL, profileUrl, readPeople, readProfile, trouble } from './page.mjs';
 
@@ -73,7 +77,7 @@ async function enabled(tab, pickFn, ms = 8000) {
  * Codes: done · uncertain · cannot_invite (no invitation offered here) · pending · connected · self · weekly_limit ·
  * needs_email · note_quota · needs_hand · stop (a warning from the network: see `trouble`).
  */
-export async function invite(tab, slug, { note = null, speed = null } = {}) {
+export async function invite(tab, slug, { note = null, speed = null, dryRun = false } = {}) {
   const before = await readProfile(tab, slug);
   if (!before?.found) return { code: 'needs_hand', why: 'this does not look like a profile page', seen: before };
   if (['self', 'pending', 'connected'].includes(before.state)) return { code: before.state, profile: before };
@@ -137,6 +141,11 @@ export async function invite(tab, slug, { note = null, speed = null } = {}) {
 
   const send = await enabled(tab, dialogPrimary);
   if (!send) { await press(tab, 'Escape'); return { code: 'needs_hand', why: 'no send button could be told for sure in the dialog: nothing was sent', seen: await tab.eval(dialogFacts) }; }
+  if (dryRun) {
+    const label = await tab.call(send, function () { return __h.label(this); });
+    await press(tab, 'Escape');
+    return { code: 'rehearsed', would_press: label, via_menu: menu, profile: before };
+  }
   await pause(400, 1500);
   if (!(await click(tab, send)).ok) { await press(tab, 'Escape'); return { code: 'needs_hand', why: 'could not press send: nothing was sent' }; }
 
@@ -169,7 +178,7 @@ export async function invite(tab, slug, { note = null, speed = null } = {}) {
 // ── Withdrawing an invitation ──
 
 /** On the list of invitations sent: withdraw the one sent to `slug`. Codes: done · not_listed · needs_hand · uncertain. */
-export async function withdraw(tab, slug) {
+export async function withdraw(tab, slug, { dryRun = false } = {}) {
   const card = slug => {
     const h = __h;
     const a = h.all(h.main(), 'a[href*="/in/"]').filter(h.visible).find(x => { try { return decodeURIComponent((/\/in\/([^/?#]+)/.exec(x.getAttribute('href') || '') || [])[1] || '').toLowerCase() === slug; } catch { return false; } });
@@ -184,6 +193,8 @@ export async function withdraw(tab, slug) {
     return all.find(b => /\b(withdraw|retirer)\b/i.test(h.label(b))) || (buttons.length === 1 ? buttons[0] : null);
   });
   if (!button) return { code: 'needs_hand', why: 'no "withdraw" button could be told for sure on this invitation' };
+  // A rehearsal stops here: whether the network asks to confirm is only known by pressing.
+  if (dryRun) return { code: 'rehearsed', would_press: await tab.call(button, function () { return __h.label(this); }) };
   if (!(await click(tab, button)).ok) return { code: 'needs_hand', why: 'could not press "withdraw"' };
   const confirm = await tab.pickWait(() => {
     const h = __h, d = h.dialog();
@@ -222,12 +233,13 @@ const likeControl = () => {
 };
 
 /** React "like" to the post that is open. Codes: done · already · needs_hand · uncertain. */
-export async function like(tab) {
+export async function like(tab, { dryRun = false } = {}) {
   const state = await tab.eval(`(() => { const c = (${likeControl})(); return c ? { reacted: c.reacted } : null; })()`);
   if (!state) return { code: 'needs_hand', why: 'no "like" control could be told for sure on this page' };
   if (state.reacted === true) return { code: 'already' };
   if (state.reacted === null) return { code: 'needs_hand', why: 'the page does not say whether this account already reacted: pressing could remove a reaction' };
   const button = await tab.pick(`(() => { const c = (${likeControl})(); return c ? c.el : null; })()`);
+  if (button && dryRun) return { code: 'rehearsed', would_press: await tab.call(button, function () { return __h.label(this); }) };
   if (!button || !(await click(tab, button, { hover: [200, 900] })).ok) return { code: 'needs_hand', why: 'could not press "like"' };
   const ok = await tab.waitFor(`(() => { const c = (${likeControl})(); return !!c && c.reacted === true; })()`, { timeoutMs: 5000 });
   return ok ? { code: 'done', proof: 'the control now shows the reaction' } : { code: 'uncertain', why: 'the control did not change after the press' };
@@ -246,7 +258,7 @@ const hasFocus = function () { let a = __h.active(); for (; a; a = a.parentNode 
  * The comment box sits right under the Like / Comment / Repost bar, and a press that lands on the bar reposts:
  * the box is pressed once, after checking what is under the pointer, and never pressed blind a second time.
  */
-export async function comment(tab, text, { speed = null } = {}) {
+export async function comment(tab, text, { speed = null, dryRun = false } = {}) {
   let editor = await tab.pick(commentEditor);
   if (!editor) {
     const open = await tab.pick(() => {
@@ -257,6 +269,7 @@ export async function comment(tab, text, { speed = null } = {}) {
     editor = await tab.pickWait(commentEditor, { timeoutMs: 6000 });
   }
   if (!editor) return { code: 'needs_hand', why: 'the comment box did not open' };
+  if (dryRun) return { code: 'rehearsed', would_type_in: await tab.call(editor, function () { return this.getAttribute('aria-label') || 'the comment box'; }), note: 'the button that publishes only appears once there is text: it was not looked for' };
   await pause(700, 1800); // the box mounts in two steps: a press too early loses the keyboard
   if (!(await click(tab, editor)).ok) return { code: 'needs_hand', why: 'could not reach the comment box' };
   await pause(300, 900);
@@ -311,7 +324,7 @@ const conversation = function () {
  * Send `text` to the person whose profile is open — a connection only. Codes: done · not_connected · needs_hand ·
  * enter_sends (the account sends on Enter and shows no send button: a person changes that setting) · uncertain.
  */
-export async function message(tab, slug, text, { speed = null } = {}) {
+export async function message(tab, slug, text, { speed = null, dryRun = false } = {}) {
   const who = await readProfile(tab, slug);
   if (!who?.found) return { code: 'needs_hand', why: 'this does not look like a profile page' };
   if (who.degree !== '1' || !who.can_message) return { code: 'not_connected', profile: who, why: 'not a connection of this account: a message here would be a paid one, or an invitation' };
@@ -347,6 +360,14 @@ export async function message(tab, slug, text, { speed = null } = {}) {
   const names = thread ? flat(await tab.call(thread, function () { return __h.text(this).slice(0, 600); })).toLowerCase() : '';
   if (!first || !names.includes(first)) return { code: 'needs_hand', why: 'could not check that the open conversation is with this person: nothing was typed' };
 
+  if (dryRun) {
+    // Nothing is typed in a conversation, even to erase it: the other person would see somebody typing.
+    const has = await tab.pickFrom(editor, function () { const f = this.closest('form'); return f ? __h.all(f, 'button[class*="msg-form__send-button"], button[type="submit"]').filter(__h.visible)[0] || null : null; });
+    const label = has ? await tab.call(has, function () { return __h.label(this); }) : null;
+    const close = thread ? await tab.pickFrom(thread, function () { return __h.all(this, 'button').filter(__h.visible).find(b => /close/.test(__h.icons(b)) || /^(close|fermer)/i.test(__h.label(b))) || null; }) : null;
+    if (close) await click(tab, close);
+    return has ? { code: 'rehearsed', would_press: label, conversation_with: who.name } : { code: 'enter_sends', why: 'this account sends on the Enter key and shows no send button' };
+  }
   await pause(500, 1400);
   if (!(await click(tab, editor)).ok) return { code: 'needs_hand', why: 'could not reach the message box' };
   if (!(await tab.call(editor, hasFocus))) { await tab.call(editor, function () { this.focus(); }); await pause(200, 500); }

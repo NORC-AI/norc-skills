@@ -197,11 +197,13 @@ function sittingsToday(s, day0, now) {
 export function record(s, kind, now, { id = null, by = 'program', note = null } = {}) {
   const rule = RULES[kind];
   if (!rule) return s;
+  // The sitting this gesture belongs to — drawn before the gesture is written, so the first sitting of a day is
+  // the one `sittingPlan` announces for that day.
+  const live = s.sitting && now - s.sitting.last < SITTING.idle ? s.sitting : null;
+  const sit = live ?? { start: now, n: 0, byKind: {}, ...sittingPlan(s, now) };
   s.actions.push({ t: now, k: kind, ...(id ? { id } : {}), ...(by !== 'program' ? { by } : {}), ...(note ? { note: String(note).slice(0, 120) } : {}) });
   if (kind === 'invite' && id) (s.invited ??= {})[id] = now;
   if (kind === 'withdraw' && id && s.invited) s.invited[id] = s.invited[id] ?? now; // withdrawn: still never invited twice
-  const live = s.sitting && now - s.sitting.last < SITTING.idle ? s.sitting : null;
-  const sit = live ?? { start: now, n: 0, byKind: {}, ...sittingPlan(s, now) };
   sit.n++; sit.byKind[kind] = (sit.byKind[kind] ?? 0) + 1; sit.last = now;
   s.sitting = sit;
   s.next ??= {};

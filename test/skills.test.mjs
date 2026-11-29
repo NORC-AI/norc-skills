@@ -50,6 +50,15 @@ test('the limits written for the agent are the limits the program counts', () =>
   assert.deepEqual(row('Everything together').filter(x => x !== null), [TOTAL.base, TOTAL.hard]);
 });
 
+test('the ceiling NORC keeps is the one the skill tells the agent about', () => {
+  // NORC's runner (worker/src/browser-sites.ts SITE_CEILINGS): 30 pages in 5 minutes, 90 in an hour, 300 in a day.
+  // The skill's fullest day must stay under it: an invitation is three pages at most, the rest one.
+  const safety = read(path.join(ROOT, 'linkedin/safety/SKILL.md'));
+  assert.match(safety, /Past 30 pages in five minutes, 90 in\s+an hour or 300 in a day/);
+  const fullest = RULES.invite.hard.day * 3 + (TOTAL.hard - RULES.invite.hard.day);
+  assert.ok(fullest <= 300, `the fullest day the program allows is ${fullest} pages`);
+});
+
 test('who does what by default is what the skills tell the owner', () => {
   assert.deepEqual([MODES.invite, MODES.withdraw, MODES.like, MODES.visit, MODES.search], ['agent', 'agent', 'agent', 'agent', 'agent']);
   assert.deepEqual([MODES.message, MODES.comment, MODES.post], ['hand', 'hand', 'hand']);
