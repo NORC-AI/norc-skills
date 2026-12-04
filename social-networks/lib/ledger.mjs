@@ -44,9 +44,9 @@ const REST_DAYS = [7, 14, 30];
 const RAMPED = { invite: { from: 5, step: 2 }, message: { from: 5, step: 2 }, visit: { from: 12, step: 4 }, search: { from: 2, step: 1 }, like: { from: 6, step: 3 }, comment: { from: 2, step: 1 }, follow: { from: 3, step: 1 } };
 const AFTER_REST = { invite: { from: 3, step: 1 }, message: { from: 3, step: 1 }, visit: { from: 5, step: 2 }, search: { from: 1, step: 1 }, like: { from: 3, step: 2 }, comment: { from: 1, step: 1 }, follow: { from: 2, step: 1 } };
 
-export function blank(now, seed = Math.random().toString(36).slice(2)) {
+export function blank(now, seed = Math.random().toString(36).slice(2), net = 'linkedin') {
   return {
-    v: 1, seed, since: now, tz: null, hours: [8.5, 18.5], days: [1, 2, 3, 4, 5],
+    v: 1, net, seed, since: now, tz: null, hours: [8.5, 18.5], days: [...(NETWORKS[net] ?? NETWORKS.linkedin).days],
     caps: {}, actions: [], invited: {}, next: {}, sitting: null, breakUntil: 0,
     warnings: [], restUntil: 0, rampFrom: now, rampAfterRest: false, hold: {},
     // Who does each kind of gesture (see `MODES`): what the person decided, or the defaults.
@@ -61,7 +61,41 @@ export function blank(now, seed = Math.random().toString(36).slice(2)) {
  * decide otherwise.
  */
 export const MODES = { invite: 'agent', withdraw: 'agent', visit: 'agent', read: 'agent', search: 'agent', like: 'agent', follow: 'agent', message: 'hand', comment: 'hand', post: 'hand' };
-export const modeOf = (s, kind) => s.modes?.[kind] ?? MODES[kind] ?? 'hand';
+
+/**
+ * One entry per network: its gestures and their limits, what a day may hold in all, who does what by default, the
+ * slow starts, the days it is worked on, and the kinds never made twice towards the same person or post (`once`).
+ * A ledger names its network (`net`); one written before networks had names is LinkedIn's.
+ */
+export const NETWORKS = {
+  linkedin: { rules: RULES, total: TOTAL, modes: MODES, ramped: RAMPED, afterRest: AFTER_REST, days: [1, 2, 3, 4, 5], once: ['invite'], skip: { invite: 0.1 }, light: 'visit' },
+  // X, in a browser. Its rules forbid driving its website by name (automation rules, developer guidelines: permanent
+  // suspension), it models the timing of an account's actions to find bots, and nobody measured a pace that is safe:
+  // these numbers are caution, far under what X publishes for an account (50 posts and 200 replies a day when it
+  // is not verified — help page read on 2026-11-10). There is no like, repost, follow or direct message here, and
+  // none is to be added: X forbids automating them outright, and they are a person's own gestures.
+  x: {
+    rules: {
+      // A post of the account's own. Several in a row cost reach anyway (X's ranking code decays them).
+      post:   { hard: { day: 4, week: 20 },   base: { day: 1, week: 5 },    gap: [2700, 10800], sitting: [1, 1] },
+      // A reply, only to someone who wrote to the account first, once per message received.
+      reply:  { hard: { day: 12, week: 60 },  base: { day: 5, week: 25 },   gap: [180, 900],    sitting: [1, 3] },
+      // Opening somebody's profile.
+      visit:  { hard: { day: 40, week: 200 }, base: { day: 20, week: 100 }, gap: [20, 90],      sitting: [3, 8] },
+      // Opening another page: the mentions, a post and the replies under it.
+      read:   { hard: { day: 80, week: 400 }, base: { day: 40, week: 200 }, gap: [10, 50],      sitting: [5, 12] },
+      search: { hard: { day: 12, week: 50 },  base: { day: 5, week: 25 },   gap: [60, 240],     sitting: [1, 3] },
+    },
+    total: { hard: 120, base: 60 },
+    modes: { post: 'hand', reply: 'hand', visit: 'agent', read: 'agent', search: 'agent' },
+    ramped: { post: { from: 1, step: 1 }, reply: { from: 2, step: 1 }, visit: { from: 8, step: 3 }, search: { from: 2, step: 1 } },
+    afterRest: { post: { from: 1, step: 1 }, reply: { from: 1, step: 1 }, visit: { from: 4, step: 2 }, search: { from: 1, step: 1 } },
+    days: [1, 2, 3, 4, 5], once: ['reply'], skip: {}, light: 'read',
+  },
+};
+const of = s => NETWORKS[s?.net] ?? NETWORKS.linkedin;
+export const kindsOf = s => Object.keys(of(s).rules);
+export const modeOf = (s, kind) => s.modes?.[kind] ?? of(s).modes[kind] ?? 'hand';
 
 /** The account's own hand: how fast it types (ms a key), the same in every sitting. */
 export function persona(s) {
@@ -96,11 +130,11 @@ const workdaysSince = (s, from, now) => {
 
 /** What a kind may reach on a full day, after the person's setting and the ramp. */
 export function ceiling(s, kind, now) {
-  const rule = RULES[kind];
+  const rule = of(s).rules[kind];
   const set = s.caps?.[kind] ?? {};
   let day = Math.min(rule.hard.day, set.day ?? rule.base.day);
   const week = Math.min(rule.hard.week, set.week ?? rule.base.week);
-  const ramp = (s.rampAfterRest ? AFTER_REST : RAMPED)[kind];
+  const ramp = (s.rampAfterRest ? of(s).afterRest : of(s).ramped)[kind];
   if (ramp) day = Math.min(day, ramp.from + ramp.step * workdaysSince(s, s.rampFrom, now));
   return { day, week };
 }
@@ -116,7 +150,9 @@ export function budget(s, kind, now) {
   const light = day() < 0.15;
   const r = seeded(`${s.seed}|${date}|${kind}`);
   let share = light ? 0.15 + r() * 0.25 : 0.55 + r() * 0.45;
-  if (kind === 'invite' && seeded(`${s.seed}|${date}|noinvite`)() < 0.1) share = 0;
+  // Some kinds are skipped on a day now and then (LinkedIn: about one day in ten has no invitation at all).
+  const skip = of(s).skip?.[kind];
+  if (skip && seeded(`${s.seed}|${date}|no${kind}`)() < skip) share = 0;
   return { day: Math.max(share > 0 ? 1 : 0, Math.floor(top.day * share)), week: top.week, light };
 }
 
@@ -136,7 +172,7 @@ const startOfDay = (s, now) => {
  * `too_soon` with a short `wait_s` is the only one a program simply waits out; the others end the sitting.
  */
 export function gate(s, kind, now, id = null) {
-  if (!RULES[kind]) return { ok: false, code: 'unknown', say: `"${kind}" is not a gesture this program knows.` };
+  if (!of(s).rules[kind]) return { ok: false, code: 'unknown', say: `"${kind}" is not a gesture this program knows.` };
   if (s.restUntil > now) {
     return { ok: false, code: 'rest', until: s.restUntil, say: `The account is resting until ${new Date(s.restUntil).toISOString().slice(0, 10)} after a warning from the network: nothing is done on it before, by program or by hand. Tell the person; work on other sources meanwhile.` };
   }
@@ -150,12 +186,13 @@ export function gate(s, kind, now, id = null) {
     return { ok: false, code: 'outside_hours', say: `Outside today's hours for this account (${hhmm(win.from)}–${hhmm(win.to)}${s.tz ? `, ${s.tz}` : ''}): come back inside them.` };
   }
   if (id && kind === 'invite' && s.invited?.[id]) return { ok: false, code: 'already', say: `This person was already invited on ${new Date(s.invited[id]).toISOString().slice(0, 10)}: never twice.` };
+  if (id && kind !== 'invite' && of(s).once.includes(kind) && s.done?.[`${kind}:${id}`]) return { ok: false, code: 'already', say: `Already done (${kind}) on ${new Date(s.done[`${kind}:${id}`]).toISOString().slice(0, 10)}: never twice.` };
   const b = budget(s, kind, now);
   const day0 = startOfDay(s, now);
   if (count(s, kind, now - 7 * DAY) >= b.week) return { ok: false, code: 'week_cap', say: `The week's ${b.week} (${kind}) are used: the next one when the oldest is seven days old.` };
   const usedToday = count(s, kind, day0);
   if (usedToday >= b.day) return { ok: false, code: 'day_cap', say: `Today's budget for this gesture is used (${usedToday} of ${b.day}${b.light ? ', a light day' : ''}): no more today.` };
-  const total = Math.min(TOTAL.hard, s.caps?.total ?? TOTAL.base);
+  const total = Math.min(of(s).total.hard, s.caps?.total ?? of(s).total.base);
   if (count(s, null, day0) >= total) return { ok: false, code: 'total_cap', say: `${total} gestures today, all kinds together: no more today.` };
   if (s.breakUntil > now) return { ok: false, code: 'break', until: s.breakUntil, wait_s: Math.ceil((s.breakUntil - now) / 1000), say: `This sitting is over. The next one not before ${hhmm(local(s.breakUntil, s.tz).hour)}: end this round, or work elsewhere than on the network until then.` };
   const sit = s.sitting && now - s.sitting.last < SITTING.idle ? s.sitting : null;
@@ -178,7 +215,7 @@ export function gate(s, kind, now, id = null) {
 export function sittingPlan(s, now) {
   const r = seeded(`${s.seed}|${local(now, s.tz).date}|sitting|${sittingsToday(s, startOfDay(s, now), now)}`);
   const draw = ([a, b]) => Math.round(a + r() * (b - a));
-  return { max: draw(SITTING.size), maxByKind: Object.fromEntries(KINDS.map(k => [k, draw(RULES[k].sitting)])) };
+  return { max: draw(SITTING.size), maxByKind: Object.fromEntries(kindsOf(s).map(k => [k, draw(of(s).rules[k].sitting)])) };
 }
 
 function sittingsToday(s, day0, now) {
@@ -195,7 +232,7 @@ function sittingsToday(s, day0, now) {
  * site, counts the same). Draws the wait before the next one and, at the end of a sitting, the break.
  */
 export function record(s, kind, now, { id = null, by = 'program', note = null } = {}) {
-  const rule = RULES[kind];
+  const rule = of(s).rules[kind];
   if (!rule) return s;
   // The sitting this gesture belongs to — drawn before the gesture is written, so the first sitting of a day is
   // the one `sittingPlan` announces for that day.
@@ -203,6 +240,7 @@ export function record(s, kind, now, { id = null, by = 'program', note = null } 
   const sit = live ?? { start: now, n: 0, byKind: {}, ...sittingPlan(s, now) };
   s.actions.push({ t: now, k: kind, ...(id ? { id } : {}), ...(by !== 'program' ? { by } : {}), ...(note ? { note: String(note).slice(0, 120) } : {}) });
   if (kind === 'invite' && id) (s.invited ??= {})[id] = now;
+  if (kind !== 'invite' && id && of(s).once.includes(kind)) (s.done ??= {})[`${kind}:${id}`] = now;
   if (kind === 'withdraw' && id && s.invited) s.invited[id] = s.invited[id] ?? now; // withdrawn: still never invited twice
   sit.n++; sit.byKind[kind] = (sit.byKind[kind] ?? 0) + 1; sit.last = now;
   s.sitting = sit;
@@ -238,24 +276,26 @@ export function hold(s, kind, now, days, text) {
 function prune(s, now) {
   if (s.actions.length > 4000 || (s.actions[0] && now - s.actions[0].t > 40 * DAY)) s.actions = s.actions.filter(a => now - a.t <= 35 * DAY).slice(-4000);
   for (const [id, t] of Object.entries(s.invited ?? {})) if (now - t > 365 * DAY) delete s.invited[id];
+  for (const [id, t] of Object.entries(s.done ?? {})) if (now - t > 365 * DAY) delete s.done[id];
   if (s.warnings.length > 20) s.warnings = s.warnings.slice(-20);
 }
 
 /** A person's settings: budgets inside the ceilings, hours, days, zone. Returns what was refused, in words. */
 export function configure(s, opts) {
   const said = [];
-  for (const kind of KINDS) {
+  const { rules, total: TOP } = of(s);
+  for (const kind of kindsOf(s)) {
     for (const span of ['day', 'week']) {
       const v = opts[`${kind}_${span}`];
       if (v === undefined) continue;
       const n = Math.floor(Number(v));
       if (!Number.isFinite(n) || n < 0) { said.push(`${kind} per ${span}: not a number`); continue; }
-      const top = RULES[kind].hard[span];
+      const top = rules[kind].hard[span];
       (s.caps[kind] ??= {})[span] = Math.min(n, top);
       if (n > top) said.push(`${kind} per ${span}: ${n} asked, ${top} kept (the ceiling: above it the account is at risk whatever the care)`);
     }
   }
-  if (opts.total !== undefined) { const n = Math.floor(Number(opts.total)); if (Number.isFinite(n) && n >= 0) { s.caps.total = Math.min(n, TOTAL.hard); if (n > TOTAL.hard) said.push(`total per day: ${n} asked, ${TOTAL.hard} kept`); } }
+  if (opts.total !== undefined) { const n = Math.floor(Number(opts.total)); if (Number.isFinite(n) && n >= 0) { s.caps.total = Math.min(n, TOP.hard); if (n > TOP.hard) said.push(`total per day: ${n} asked, ${TOP.hard} kept`); } }
   if (opts.hours) {
     const m = /^(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?$/.exec(String(opts.hours));
     const from = m ? Number(m[1]) + Number(m[2] ?? 0) / 60 : NaN, to = m ? Number(m[3]) + Number(m[4] ?? 0) / 60 : NaN;
@@ -266,7 +306,7 @@ export function configure(s, opts) {
     const list = String(opts.days).toLowerCase().split(/[,\s]+/).map(d => names[d.slice(0, 3)]).filter(d => d !== undefined);
     if (list.length) s.days = [...new Set(list)].sort(); else said.push('days: give them as mon,tue,wed,thu,fri');
   }
-  for (const kind of KINDS) {
+  for (const kind of kindsOf(s)) {
     const v = opts[kind];
     if (v === undefined) continue;
     if (['agent', 'ask', 'hand'].includes(String(v))) (s.modes ??= {})[kind] = String(v);
@@ -282,7 +322,7 @@ export function status(s, now) {
   const win = window(s, here.date);
   const day0 = startOfDay(s, now);
   const kinds = {};
-  for (const kind of KINDS) {
+  for (const kind of kindsOf(s)) {
     const b = budget(s, kind, now);
     const g = gate(s, kind, now);
     kinds[kind] = { today: count(s, kind, day0), today_budget: b.day, week: count(s, kind, now - 7 * DAY), week_budget: b.week, now: g.ok ? 'yes' : g.code, ...(g.wait_s ? { wait_s: g.wait_s } : {}) };
@@ -292,13 +332,13 @@ export function status(s, now) {
     account_time: `${here.date} ${hhmm(here.hour)}${s.tz ? ` ${s.tz}` : ''}`,
     hours_today: s.days.includes(here.dow) ? `${hhmm(win.from)}–${hhmm(win.to)}` : 'none (not a working day)',
     resting: s.restUntil > now ? { until: new Date(s.restUntil).toISOString().slice(0, 10), why: last?.text ?? '' } : null,
-    ramping: Object.fromEntries(Object.keys(RAMPED).map(k => [k, ceiling(s, k, now).day]).filter(([k, v]) => v < Math.min(RULES[k].hard.day, s.caps?.[k]?.day ?? RULES[k].base.day))),
-    light_day: budget(s, 'visit', now).light,
+    ramping: Object.fromEntries(Object.keys(of(s).ramped).map(k => [k, ceiling(s, k, now).day]).filter(([k, v]) => v < Math.min(of(s).rules[k].hard.day, s.caps?.[k]?.day ?? of(s).rules[k].base.day))),
+    light_day: budget(s, of(s).light, now).light,
     gestures_today: count(s, null, day0),
     sitting: s.sitting && now - s.sitting.last < SITTING.idle ? { done: s.sitting.n, of: s.sitting.max } : null,
     next_sitting_not_before: s.breakUntil > now ? hhmm(local(s.breakUntil, s.tz).hour) : null,
     kinds,
-    who_does_what: Object.fromEntries(KINDS.map(k => [k, modeOf(s, k)])),
+    who_does_what: Object.fromEntries(kindsOf(s).map(k => [k, modeOf(s, k)])),
     warnings: s.warnings.slice(-3).map(w => ({ on: new Date(w.t).toISOString().slice(0, 10), text: w.text, rest_days: w.rest_days, ...(w.hold ? { only: w.hold } : {}) })),
   };
 }

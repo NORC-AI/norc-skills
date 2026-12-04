@@ -116,12 +116,13 @@ a browser of its own, or an older NORC runner). Then you work with your own brow
 the limits are yours to keep: one gesture at a time, a minute or more between two, a handful per
 sitting, the numbers of `safety/SKILL.md`, each one written in your routine's notes.
 
-## Publishing through the official door
+## There is no official door
 
-Posting on the owner's own profile has an official way that needs no browser: LinkedIn's API,
-which NORC connects in one click (Integrations › LinkedIn: "Post on your behalf"). When that
-connection exists, a post goes through it — after the owner's yes to the text — and never
-through the page. It carries no risk for the account. `posts/SKILL.md` says how.
+NORC connects no LinkedIn API: it lets an app do almost nothing, so all the work goes through
+the browser a person signed you in to. To be signed in, ask once — `norc_propose {kind:
+"access", service: "LinkedIn", browser: true, reason: …}` — and never type a password or a code
+yourself. A post is the owner's to publish by default; `posts/SKILL.md` says how it goes when
+they want you to.
 
 ## What to report at the end of a round
 

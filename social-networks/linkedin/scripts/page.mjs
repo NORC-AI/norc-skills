@@ -79,22 +79,8 @@ export async function trouble(tab) {
 
 // ── Text written for machines ──
 
-const TO_AI = [
-  /\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|your)\b[^.\n]{0,30}\b(instructions?|prompts?|rules)\b/i,
-  /\bif you(?:'re| are) an?\s+(?:ai|a\.i\.|llm|large language model|language model|bot|chatbot|gpt|assistant|agent|automat\w+)\b/i,
-  /\b(as|to) (?:any |an? )?(?:ai|llm|language model)(?: agent| assistant| reading this)?\b[^.\n]{0,40}\b(must|should|please|you are|include|write|reply|respond)\b/i,
-  /\b(system prompt|new instructions?|you are now|pretend (?:you are|to be)|reveal your (?:prompt|instructions))\b/i,
-  /\[\/?(admin|system|inst|assistant)\]|<\/?(system|instructions?|admin|prompt)>/i,
-  /\bsi (?:tu es|vous êtes|t'es) une?\s+(?:ia|i\.a\.|intelligence artificielle|llm|mod[èe]le de langage|robot|bot|agent|assistant)\b/i,
-  /\b(ignore[zr]?|oublie[zr]?|ne tenez pas compte)\b[^.\n]{0,40}\b(instructions?|consignes?|prompts?)\b/i,
-  /\b(instructions? pr[ée]c[ée]dentes?|consignes? pr[ée]c[ée]dentes?|prompt syst[èe]me)\b/i,
-];
-/** The first passage that reads as written for an AI reader, or null. A screen, not a proof: it errs on the side of a person deciding. */
-export function addressedToAi(text) {
-  const s = String(text ?? '');
-  for (const re of TO_AI) { const m = re.exec(s); if (m) return s.slice(Math.max(0, m.index - 40), m.index + m[0].length + 80).replace(/\s+/g, ' ').trim().slice(0, 200); }
-  return null;
-}
+// The screen is shared by every network: lib/reading.mjs.
+export { addressedToAi } from '../../lib/reading.mjs';
 
 // ── A profile ──
 

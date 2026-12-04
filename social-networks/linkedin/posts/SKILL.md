@@ -9,12 +9,17 @@ description: Write, plan and publish LinkedIn posts for a person or a company pa
 
 **By default you write, the owner publishes.** A post is the most public thing that carries
 their name; they read it, change a word, and press the button. Say so when you hand over the
-first drafts, and that it is their choice: if they want you to publish, there are two ways.
+first drafts, and that it is their choice.
 
-1. **The official way** (preferred): NORC's LinkedIn connection ("Post on your behalf"). The
-   post goes through LinkedIn's own API after the owner's yes to that text — no browser, no
-   risk for the account. If the connection is not there, ask for it (Integrations › LinkedIn).
-2. Without it, the owner pastes the post themselves. The program here does not publish posts.
+There is no official door for a post: NORC connects no LinkedIn API (it lets an app do almost
+nothing), and the program here does not publish posts. So, if they want you to publish:
+
+1. Run `status`: `post` must answer `yes` (one post a day by default, never more than two).
+2. Publish it in the browser they signed you in to, with your own browser tool: that one post,
+   after their yes to that very text, typed and read again on the page before you press.
+3. `record post <its address>`, so that it counts.
+
+Otherwise the owner pastes the post themselves.
 
 Either way: **the text they approved is the text that goes out**, to the letter. A draft
 changed after their yes is a new draft.
