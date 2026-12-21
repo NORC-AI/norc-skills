@@ -3,3 +3,6 @@ Copyright (c) 2026 NORC. All rights reserved.
 This repository is published so that NORC installs can fetch the skills it holds.
 No licence to copy, modify or redistribute its content is granted. To ask for one,
 write to NORC (getnorc.com).
+
+Except o11's text in docs/sources/ostack/ and the parts of prospecting/ and seo/ adapted from it,
+which are under o11's MIT licence: see prospecting/NOTICE.md, seo/NOTICE.md and docs/sources/ostack/LICENSE.

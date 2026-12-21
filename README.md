@@ -7,9 +7,11 @@ parts, and the programs they share.
 | Folder | What it is |
 |---|---|
 | `social-networks/` | Working on a person's or a company's social networks: LinkedIn, X (Twitter), Instagram, TikTok and YouTube. Each network through its own door — a program in the browser that paces and counts (LinkedIn, X), NORC's official tool (Instagram, TikTok), or the person's own hand (YouTube) — plus what is common to all: reading what others wrote, writing like a person, one idea for several networks. |
+| `prospecting/` | Winning customers by going to them: find the companies and people who fit, prove it, write to each one, answer, follow up, book the meeting. Text only, no program. The tools it names are suggestions it makes only when the business already uses one, named it, or is stuck. Adapted from o11's Ostack (MIT): its `NOTICE.md`. |
+| `seo/` | Being found on Google and named in AI answers (ChatGPT, Perplexity, Gemini): an audit when asked, pages better than what ranks, refreshes, a weekly report. Text only, no program; tools as suggestions, as above. Adapted from o11's Ostack (MIT): its `NOTICE.md`. |
 
-`docs/sources/` holds, network by network, where each fact of the skill comes from and the day it
-was read. It is for whoever maintains the skill, not for agents: it is outside the skill's folder.
+`docs/sources/` holds, network by network and topic by topic, where each fact of the skills comes from
+and the day it was read; `docs/sources/ostack/` is o11's own text that `prospecting/` and `seo/` adapt. It is for whoever maintains the skill, not for agents: it is outside the skill's folder.
 
 ## How an agent gets one
 
@@ -114,4 +116,5 @@ thing to run when a gesture answers `needs_hand`.
 ## Licence
 
 © NORC. All rights reserved. This repository is public so that NORC installs can fetch it; see
-`LICENSE`.
+`LICENSE`. Except o11's text in `docs/sources/ostack/` and the parts of `prospecting/` and `seo/` adapted
+from it, which are under o11's MIT licence (each one's `NOTICE.md`).
