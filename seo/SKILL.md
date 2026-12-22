@@ -18,6 +18,7 @@ file).
 |---|---|
 | The first time you work on search for a business, or the person asks to set it up or change how it runs | `getting-started/SKILL.md` |
 | An audit, a full review or assessment of the site ("bilan", "état des lieux"), "why am I not ranking", "is our structure right", a technical check | `audit/SKILL.md` |
+| Google says the site is hacked, compromised or dangerous; ads refused for it; spam pages under their name | `hacked/SKILL.md` |
 | Being named in ChatGPT, Perplexity, Gemini, AI Overviews, AI Mode; AI crawlers; llms.txt | `ai-answers/SKILL.md` |
 | What to write next, the content plan, grouping searches, the intent lock | `topics/SKILL.md` |
 | Writing a page, its proof, the checks before it goes out | `writing/SKILL.md` |
