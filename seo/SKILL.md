@@ -17,13 +17,17 @@ file).
 | The work | Read |
 |---|---|
 | The first time you work on search for a business, or the person asks to set it up or change how it runs | `getting-started/SKILL.md` |
-| An audit, "why am I not ranking", a technical check, a site health check | `audit/SKILL.md` |
+| An audit, a full review or assessment of the site ("bilan", "état des lieux"), "why am I not ranking", "is our structure right", a technical check | `audit/SKILL.md` |
 | Being named in ChatGPT, Perplexity, Gemini, AI Overviews, AI Mode; AI crawlers; llms.txt | `ai-answers/SKILL.md` |
 | What to write next, the content plan, grouping searches, the intent lock | `topics/SKILL.md` |
 | Writing a page, its proof, the checks before it goes out | `writing/SKILL.md` |
 | Refreshing pages, internal links, links from other sites | `refresh/SKILL.md` |
 | The weekly report, "how is our SEO doing" | `tracking/SKILL.md` |
 | Which data or tool, free way first; what they already have; when to suggest one | `tools/SKILL.md` — before the first call to any outside tool |
+
+**Open the part before the work it covers, at every new request.** A first pass that becomes "give me
+the full picture" is an audit: read `audit/SKILL.md` then, even in a conversation already under way.
+What an earlier message made you read does not cover it.
 
 ## Three jobs
 
@@ -68,6 +72,9 @@ The business may change anything else — topics, voice, pace, where things go. 
   every fact on a page comes from a source read in this work or their proof list, linked. Never
   invent a customer, a quote, a result, a review or a statistic: mark the gap `[NEEDS PROOF]`
   and ask.
+- **Say only what you checked.** "None", "nowhere", "every page", "only 2 articles" need every page
+  read for it (`audit/SKILL.md`, "Sweep every page"). Otherwise write what you did: "on the 12 pages
+  read".
 - **Better than what ranks, or nothing.** Never a page that adds nothing to the top results, a
   page made only to catch a search, or many near-identical pages.
 - **Never break the site.** Changes go out as pull requests or drafts that a person approves. You

@@ -55,7 +55,8 @@ wait for their own yes.
 
 Show the searches their site already gets (Search Console when you hold it; otherwise what ranks
 today for five searches their buyers make, from `topics/SKILL.md`), the three fixes worth the most
-on the site (`audit/SKILL.md`, a quick pass), and the first five pieces you would write, each with
+on the site (read `audit/SKILL.md` first: a quick pass still sweeps every page and ends with "Try to
+prove yourself wrong"), and the first five pieces you would write, each with
 its search, why, and what ranks for it now. Publish nothing. End with "Nothing published. Say go,
 or tell me what to change."
 
