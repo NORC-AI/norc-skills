@@ -138,7 +138,8 @@ Check, and record each problem with its URL and what you saw:
 - **Sitemaps.** At most 50,000 addresses and 50 MB uncompressed per file; only canonical,
   indexable addresses that return 200. Google ignores `priority` and `changefreq`, and reads
   `lastmod` only when it is consistently accurate: a date that changes on every build is noise.
-- **Nothing hostile.** Search Console's Manual actions and Security issues reports are empty;
+- **Nothing hostile** (`hacked/SKILL.md` when something is, and for how to read these two reports: the
+  API has neither). Search Console's Manual actions and Security issues reports are empty;
   pages nobody at the business made (hacked content) are Fatal.
 - **The kind of site.** The extra checks for a local business or a store
   (`SKILL.md`, "By kind of site").

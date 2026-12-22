@@ -14,7 +14,7 @@ const read = f => readFileSync(f, 'utf8');
 // Each skill and the parts its entry sends to. A new part is added here when it is written.
 const SKILLS = {
   prospecting: ['getting-started', 'tools', 'target', 'finding', 'qualifying', 'first-messages', 'sending', 'replies', 'report'],
-  seo: ['getting-started', 'tools', 'audit', 'ai-answers', 'topics', 'writing', 'refresh', 'tracking'],
+  seo: ['getting-started', 'tools', 'audit', 'hacked', 'ai-answers', 'topics', 'writing', 'refresh', 'tracking'],
 };
 
 // The tools a NORC agent has (server/src/lib/contract/spec.ts in NORC). A skill never names another.
@@ -157,4 +157,15 @@ test('search: the sweep written in the audit reads every page of a sitemap, a si
     assert.deepEqual(row('/post').slice(3), ['-', '1', '-', 'FAQPage', '-', 'Post'], 'a price only a script holds is not on the page');
     assert.equal(row('/gone')[1], '404');
   } finally { server.close(); }
+});
+
+// 23 December 2026: ads refused for "Compromised site". The agent found one old subdomain and stopped: a second one and two
+// outside scripts were left out, it proposed to cut before any proof or copy, and offered a review the API cannot ask for.
+test('search: a site said to be hacked — proof, then a copy, then the cut, then the appeal', () => {
+  const text = read(fileURLToPath(new URL('../seo/hacked/SKILL.md', import.meta.url)));
+  assert.match(text, /Its API has neither report, nor the request for a review/);
+  assert.match(text, /service: "Google Search Console", browser: true/);
+  assert.match(text, /Do not stop at the first suspect/);
+  const at = ['**Proof**', '**A full copy**', '**Cut or clean.**', '**Then ask Google**'].map(s => text.indexOf(s));
+  assert.ok(at.every((n, i) => n > 0 && (i === 0 || n > at[i - 1])), 'the steps, in that order');
 });
