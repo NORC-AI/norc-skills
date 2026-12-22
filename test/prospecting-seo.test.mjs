@@ -1,6 +1,9 @@
 // Prospecting and search, two skills adapted from o11's Ostack: the parts are there, reach each other, and speak NORC — `node --test test/`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { createServer } from 'node:http';
+import { promisify } from 'node:util';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,4 +119,42 @@ test('AI answers are asked with what the business already has, in a blank sessio
   assert.match(text, /Never ask a teammate/);
   assert.match(text, /Never drive a person's ChatGPT, Gemini or Perplexity account in a browser/);
   assert.match(text, /recommending that they allow them/);
+});
+
+// 23 December 2026: an audit read 12 pages of 176 and said "no price anywhere" of a site that shows its prices. The
+// agent had read the entry and the first-time part, never the audit.
+test('search: a full review is sent to the audit, and what is said of the whole site is checked on every page', () => {
+  const part = p => read(fileURLToPath(new URL(`../seo/${p}`, import.meta.url)));
+  assert.match(part('SKILL.md'), /at every new request/);
+  assert.match(part('SKILL.md'), /Say only what you checked/);
+  assert.match(part('getting-started/SKILL.md'), /read `audit\/SKILL\.md` first/);
+  const audit = part('audit/SKILL.md');
+  for (const h of ['Sweep every page', 'Try to prove yourself wrong']) assert.match(audit, new RegExp(`^## ${h}$`, 'm'));
+  assert.ok(audit.indexOf('## Try to prove yourself wrong') < audit.indexOf('## Sort, then report'), 'before the report');
+});
+
+test('search: the sweep written in the audit reads every page of a sitemap, a sitemap of sitemaps too', async () => {
+  const audit = read(fileURLToPath(new URL('../seo/audit/SKILL.md', import.meta.url)));
+  const script = /## Sweep every page[\s\S]*?```bash\n([\s\S]*?)```/.exec(audit)[1];
+  let base;
+  const server = createServer((req, res) => {
+    const pages = {
+      '/sitemap.xml': () => `<sitemapindex><sitemap><loc>${base}/a.xml</loc></sitemap></sitemapindex>`,
+      '/a.xml': () => `<urlset><url><loc>${base}/offer?a=1&amp;b=2</loc></url><url><loc>\n${base}/post\n</loc></url><url><loc>${base}/gone</loc></url></urlset>`,
+      '/offer?a=1&b=2': () => '<html lang="fr"><head><title>Offer</title><meta property="og:image" content="x"></head><h1>O</h1><p>220€/vélo et par mois</p></html>',
+      '/post': () => '<html><title>Post</title><script type="application/ld+json">{"@type": "FAQPage"}</script><script>var p = "99 €"</script><h1>P</h1></html>',
+    };
+    res.statusCode = pages[req.url] ? 200 : 404;
+    res.end(pages[req.url]?.() ?? '<title>Not found</title>');
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const { stdout } = await promisify(execFile)('bash', ['-c', `${script.replace(/^site=\S+/m, `site=${base}`)}\ncat pages.tsv`]);
+    const row = p => stdout.trim().split('\n').map(l => l.split('\t')).filter(c => c.length > 5 && c[2] === base + p).at(-1);
+    assert.match(stdout, /3 addresses, +3 read/);
+    assert.deepEqual(row('/offer?a=1&b=2').slice(1), ['200', `${base}/offer?a=1&b=2`, 'fr', '1', 'image', '-', '220€', 'Offer']);
+    assert.deepEqual(row('/post').slice(3), ['-', '1', '-', 'FAQPage', '-', 'Post'], 'a price only a script holds is not on the page');
+    assert.equal(row('/gone')[1], '404');
+  } finally { server.close(); }
 });

@@ -7,13 +7,15 @@ description: Audit a website's search health from evidence — crawl it the way 
 
 An audit runs when someone asks. It changes nothing on the site: it finds, proves, ranks and
 offers. On a first run (`getting-started/SKILL.md`) a quick pass is enough: the three fixes worth
-the most.
+the most, but the sweep of every page and "Try to prove yourself wrong" are never skipped: they take
+a few minutes. Asked for the full picture afterwards, do the whole audit; do not write up the quick
+pass.
 
 ## In order
 
 1. **The site.** From your notebook; when nothing names it, learn it as `getting-started/SKILL.md`
    says.
-2. **Crawl** it (below).
+2. **Sweep every page**, then **crawl** it (below).
 3. **Search data** (below): Search Console (clicks, impressions, indexing, the searches it ranks 4
    to 20 for), the searches the site ranks for, its competitors' searches, links to the site and
    to each competitor, and what AI answers say for three to five buyer questions
@@ -21,7 +23,40 @@ the most.
 4. **The ten pieces** that would bring the most qualified visitors, bottom of the funnel first
    (`topics/SKILL.md`).
 5. **The links** worth earning first (`refresh/SKILL.md`).
-6. **The report**, then the offer to fix (below).
+6. **Try to prove yourself wrong** (below), then **the report**, then the offer to fix.
+
+## Sweep every page
+
+First, one pass over every address in the sitemap. A page summary from your web fetch drops prices,
+tags and dates; this keeps the pages themselves. It asks 4 pages at a time, 500 at most.
+
+```bash
+site=https://www.example.com   # the address the site really uses, after its redirects
+cd "$(mktemp -d)" && mkdir pages && pwd
+locs() { curl -sL --compressed -m 30 "$1" | perl -0ne 'while (/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/g) { $u = $1; $u =~ s/&amp;/&/g; print "$u\n" }'; }
+locs "$site/sitemap.xml" | while read -r u; do case "$u" in *.xml) locs "$u";; *) echo "$u";; esac; done | sort -u > all
+head -500 all | awk '{ print NR, $0 }' > urls; echo "$(wc -l < all) addresses, $(wc -l < urls) read"
+cat > page.sh <<'EOF'
+code=$(curl -sL --compressed -m 30 -o "pages/$1.html" -w '%{http_code}' "$2")
+CODE=$code N=$1 URL=$2 perl -0ne '
+  my ($t) = /<title[^>]*>\s*(.*?)\s*<\/title>/is; my ($l) = /<html[^>]*\blang="([^"]*)/i; my $h = () = /<h1\b/gi;
+  my %s; while (/<script[^>]*ld\+json[^>]*>(.*?)<\/script>/gis) { my $j = $1; $s{$1}++ while $j =~ /"\@type"\s*:\s*"([^"]+)/g }
+  my $og = /og:image/i ? "image" : "-"; s/<(script|style)\b.*?<\/\1>//gis; s/<[^>]+>/ /g; s/&nbsp;|\xc2\xa0|\xe2\x80\xaf/ /g; s/&euro;/\xe2\x82\xac/g;
+  my %p; $p{$1}++ while /((?:\$|\xe2\x82\xac|\xc2\xa3)\s?\d[\d,.]*|\d[\d,. ]*\s?(?:\xe2\x82\xac|EUR\b|euros?\b))/g;
+  print join("\t", $ENV{N}, $ENV{CODE}, $ENV{URL}, $l || "-", $h, $og, join(",", sort keys %s) || "-", join(" | ", grep { defined } (sort keys %p)[0..4]) || "-", $t), "\n"' "pages/$1.html"
+EOF
+xargs -P 4 -n 2 sh page.sh < urls | sort -n > pages.tsv
+awk -F'\t' '$2 != 200' pages.tsv; wc -l pages.tsv
+```
+
+`pages.tsv` has one line a page: number, status, address, language, H1 count, share image,
+structured data types, up to five prices, title. Its count must match the addresses read; otherwise say which
+are missing. The pages stay in `pages/`: check each later claim with a `grep` there. Then:
+
+- **Read the whole list of addresses.** Name every page that sells something (an offer missing from
+  the menu is still a page) and, for each topic, every article on it, newest first.
+- No sitemap, or one that leaves pages out: follow the links from the home page, and say so.
+- More than 500 addresses: say how many you read.
 
 ## Crawl the site
 
@@ -143,6 +178,12 @@ per site); sitemaps; the links report. Bing Webmaster Tools does the same for Bi
 third-party tools have no access to its ranking data: their volumes and positions are estimates,
 and when one disagrees with Search Console about the site itself, Search Console wins — say both.
 
+**What Search Console hides.** It leaves out rare searches, so clicks added up by search are always
+fewer than the total. Before you say how many clicks come from people who do not know the brand, give
+the share of clicks whose search is hidden, call your figure a minimum, and set it beside the clicks
+on pages other than the home page. Compare a period with the same one a year before as well as the
+one just before, and show both, good or bad.
+
 **Each data need, free way first** (`tools/SKILL.md` for the tools):
 
 | Need | Free | Otherwise |
@@ -167,6 +208,10 @@ results for rank checking as "machine-generated traffic", against its terms.
 - Results change with country, language and device: use the business's market each time, and say
   which.
 
+Your web search tool is not Google: its order and what is missing from it are signs, never a rank. Do
+not write "first on Google" or "absent from Google" from it; a position comes from Search Console or a
+results API.
+
 A results page that fails twice is left out and named in the report; never group searches or lock
 a page's format on it.
 
@@ -184,6 +229,22 @@ again; the weekly report always pulls fresh.
   when the top 10 holds pages from sites as small as theirs, it is winnable.
 - **Intent** comes from the results page, not the words: read the top 10 and note the kind of page
   Google already rewards (a comparison, a list, a guide, a tool, a product page).
+
+## Try to prove yourself wrong
+
+Before the report, take its headline, its figures and every "none", "nowhere", "only" or count, and
+look for what would make each one false:
+
+- **An absence or a count**: `grep` the swept pages for it, in the words the site uses (a price: `€`,
+  "euros", "par mois", "à partir de"). Found one? Correct the claim.
+- **A page to write, or a section to add**: look for a page that already does it, in the list of
+  addresses. There is one: improve or merge that one, starting from the newest.
+- **A question to the person**: the site may already answer it. Then ask whether what it says is still
+  right, quoting the page.
+- **The short version** (your answer, its card) carries the same limits as the report: "at least 19",
+  never "19".
+- **What was asked and not done** (speed, AI answers): try the other way in `tools/SKILL.md` once, then
+  say in the first lines that it is missing, not only at the end.
 
 ## Sort, then report
 
